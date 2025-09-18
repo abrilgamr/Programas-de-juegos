@@ -1,0 +1,144 @@
+# tic_tac_toe.py
+# Juego de Tic Tac Toe (Gato) - interfaz por filas (A,B,C) y columnas (1,2,3)
+# Muestra tablero con recuadros claros y resalta la línea ganadora.
+
+def imprimir_tablero(tablero, resaltados=None):
+    """Imprime el tablero con índices y líneas usando guiones y barras.
+       resaltados: set de (fila, col) a marcar (ej. la línea ganadora)."""
+    if resaltados is None:
+        resaltados = set()
+
+    # Encabezado de columnas
+    print("\n    1   2   3")
+    # Línea horizontal superior
+    print("  " + "-" * 17)  # se usa una línea suficientemente larga para el ancho del tablero
+
+    for i, fila in enumerate(tablero):
+        letra = chr(65 + i)  # A, B, C
+        # preparar cada celda con ancho fijo de 3 caracteres
+        c0 = ("*" + tablero[i][0] + "*") if (i, 0) in resaltados else tablero[i][0].center(3)
+        c1 = ("*" + tablero[i][1] + "*") if (i, 1) in resaltados else tablero[i][1].center(3)
+        c2 = ("*" + tablero[i][2] + "*") if (i, 2) in resaltados else tablero[i][2].center(3)
+
+        # imprimir fila con separadores
+        print(f"{letra} | {c0} | {c1} | {c2} |")
+        # línea entre filas
+        print("  " + "-" * 17)
+    print()  # salto de línea final
+
+
+def obtener_ganador(tablero):
+    """Devuelve (jugador, posiciones) si hay ganador; si no, (None, None)."""
+    # Revisar filas
+    for r in range(3):
+        if tablero[r][0] != " " and tablero[r][0] == tablero[r][1] == tablero[r][2]:
+            return tablero[r][0], {(r, 0), (r, 1), (r, 2)}
+    # Revisar columnas
+    for c in range(3):
+        if tablero[0][c] != " " and tablero[0][c] == tablero[1][c] == tablero[2][c]:
+            return tablero[0][c], {(0, c), (1, c), (2, c)}
+    # Diagonal principal
+    if tablero[0][0] != " " and tablero[0][0] == tablero[1][1] == tablero[2][2]:
+        return tablero[0][0], {(0, 0), (1, 1), (2, 2)}
+    # Diagonal secundaria
+    if tablero[0][2] != " " and tablero[0][2] == tablero[1][1] == tablero[2][0]:
+        return tablero[0][2], {(0, 2), (1, 1), (2, 0)}
+    return None, None
+
+
+def tablero_lleno(tablero):
+    return all(celda != " " for fila in tablero for celda in fila)
+
+
+def pedir_posicion(jugador):
+    """Pide fila (A,B,C) y columna (1,2,3). Devuelve (fila_idx, col_idx) o None si el usuario quiere salir."""
+    while True:
+        fila_input = input(f"Jugador {jugador} — ingresa la fila (A, B o C) o 'S' para salir: ").strip().upper()
+        if fila_input == "S":
+            return None
+        col_input = input("Ingresa la columna (1, 2 o 3) o 'S' para salir: ").strip().upper()
+        if col_input == "S":
+            return None
+
+        # Validaciones
+        if fila_input not in ("A", "B", "C"):
+            print("⚠️ Fila inválida. Usa A, B o C.")
+            continue
+        if col_input not in ("1", "2", "3"):
+            print("⚠️ Columna inválida. Usa 1, 2 o 3.")
+            continue
+
+        fila = ord(fila_input) - 65
+        col = int(col_input) - 1
+        return fila, col
+
+
+def jugar_una_partida():
+    tablero = [[" " for _ in range(3)] for _ in range(3)]
+    jugador_actual = "X"
+
+    while True:
+        imprimir_tablero(tablero)
+        print(f"Turno del jugador {jugador_actual}.")
+
+        pos = pedir_posicion(jugador_actual)
+        if pos is None:
+            print("Has salido de la partida. Volviendo al menú principal.\n")
+            return None  # indica salida voluntaria
+
+        fila, col = pos
+        if tablero[fila][col] != " ":
+            print("⚠️ Esa casilla ya está ocupada. Elige otra posición.\n")
+            continue
+
+        tablero[fila][col] = jugador_actual
+
+        ganador, posiciones = obtener_ganador(tablero)
+        if ganador:
+            # Mostrar tablero resaltando línea ganadora
+            imprimir_tablero(tablero, resaltados=posiciones)
+            print(f"🎉 ¡Felicidades jugador {ganador}, ganaste! 🎉\n")
+            return ganador
+
+        if tablero_lleno(tablero):
+            imprimir_tablero(tablero)
+            print("🤝 ¡Empate! No hay más movimientos.\n")
+            return "EMPATE"
+
+        # Cambiar turno
+        jugador_actual = "O" if jugador_actual == "X" else "X"
+
+
+def main():
+    print("=== Tic Tac Toe (Gato) ===")
+    print("Instrucciones: selecciona fila (A,B,C) y columna (1,2,3).")
+    print("Escribe 'Q' en cualquier entrada para salir de la partida.\n")
+
+    marcador = {"X": 0, "O": 0, "EMPATE": 0}
+
+    try:
+        while True:
+            resultado = jugar_una_partida()
+            if resultado is None:
+                # salir voluntariamente
+                break
+            marcador[resultado] += 1
+
+            # Mostrar marcador
+            print("Marcador: X =", marcador["X"], "| O =", marcador["O"], "| Empates =", marcador["EMPATE"])
+
+            # Preguntar si jugar otra ronda
+            while True:
+                otra = input("¿Quieres jugar otra partida? (S/N): ").strip().upper()
+                if otra in ("S", "N"):
+                    break
+                print("Respuesta inválida. Escribe 'S' o 'N'.")
+            if otra == "N":
+                print("Gracias por jugar. ¡Hasta luego!")
+                break
+    except KeyboardInterrupt:
+        print("\nInterrumpido por el usuario. Saliendo...")
+
+
+if __name__ == "__main__":
+    main()
